@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>regress.fish — NorCal bite forecast (SIMULATED labels)</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; }
+    #map { height: 80vh; }
+    .banner { background: #fffae6; border-bottom: 1px solid #e0c200; padding: 8px 12px; font-size: 14px; }
+    .ctrl { padding: 8px 12px; background: #f4f4f4; border-top: 1px solid #ddd; }
+    select { font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="banner">
+    <strong>⚠️ SIMULATED labels.</strong> Probabilities come from the weak-label
+    simulator, not real catch reports. This is the eval harness running end-to-end,
+    not a validated forecast. See the
+    <a href="docs/methodology/calibration-report.md">calibration report</a>.
+  </div>
+  <div id="map"></div>
+  <div class="ctrl">
+    Species group:
+    <select id="species"></select>
+    <span id="meta"></span>
+  </div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const map = L.map('map').setView([38.0, -122.85], 9);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap', maxZoom: 12
+    }).addTo(map);
+
+    let manifest = null, layer = null;
+
+    function colorFor(p) {
+      // blue (low) -> red (high)
+      const r = Math.round(255 * p), b = Math.round(255 * (1 - p));
+      return `rgb(${r},80,${b})`;
+    }
+
+    function draw(species) {
+      if (layer) map.removeLayer(layer);
+      layer = L.layerGroup();
+      manifest.tiles.forEach(t => {
+        const p = t.predictions[species];
+        L.circleMarker([t.lat, t.lon], {
+          radius: 8, color: '#333', weight: 0.5,
+          fillColor: colorFor(p), fillOpacity: 0.75
+        }).bindPopup(
+          `<b>${t.tile_id}</b><br>${species}: <b>${(p*100).toFixed(0)}%</b>` +
+          `<br>± band ${(t.uncertainty_band*100).toFixed(0)}% (staleness-widened)`
+        ).addTo(layer);
+      });
+      layer.addTo(map);
+    }
+
+    fetch('tiles/manifest.json').then(r => r.json()).then(m => {
+      manifest = m;
+      const sel = document.getElementById('species');
+      m.species_groups.forEach(sp => {
+        const o = document.createElement('option'); o.value = sp; o.textContent = sp;
+        sel.appendChild(o);
+      });
+      document.getElementById('meta').textContent =
+        ` · ${m.n_tiles} tiles · as-of ${m.as_of_utc}`;
+      sel.addEventListener('change', () => draw(sel.value));
+      draw(m.species_groups[0]);
+    });
+  </script>
+</body>
+</html>
