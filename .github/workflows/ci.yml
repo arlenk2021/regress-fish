@@ -1,0 +1,20 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unit tests + data-quality expectation suites
+        run: make test
+      - name: Leakage lint (no random splits in model/; as-of API only)
+        run: make lint-leakage
+  nightly-backtest:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Walk-forward harness vs. champion model
+        run: make backtest-gate
+        # Worsened Brier vs. the registry champion fails this job and
+        # blocks deploy. See ADR-0005 §Enforcement.

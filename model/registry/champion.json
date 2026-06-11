@@ -1,0 +1,7 @@
+{
+  "champion_brier": 0.1,
+  "skill_vs_climatology": 0.07606906298338878,
+  "registered_at_utc": "2026-06-11T06:32:55.733882+00:00",
+  "labels": "SIMULATED (weak-label simulator); NOT real catch reports",
+  "note": "bootstrapped champion (no prior). SIMULATED labels."
+}
