@@ -1,0 +1,23 @@
+name: weekly-calibration-report
+on:
+  schedule: [{cron: "0 14 * * 0"}]   # Sundays 14:00 UTC
+  workflow_dispatch: {}
+
+jobs:
+  publish-scoreboard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Recompute Brier / reliability / skill on the rolling window
+        run: make calibration-report
+      - name: Regenerate README scorecard table
+        run: make readme-scorecard
+      - name: Commit the receipts
+        run: |
+          git config user.name "calibration-bot"
+          git config user.email "bot@regress.fish"
+          git add docs/methodology/calibration-report.md README.md
+          git commit -m "calibration: weekly report $(date -u +%F)" || echo "no change"
+          git push
+      # The whole product thesis lives in this job: the repo's own CI
+      # holds the model publicly accountable, every week, automatically.
